@@ -531,7 +531,7 @@
         </div>
 
         <div class="study-actions" onclick="event.stopPropagation()">
-          <button onclick="createStudyFromSchedule(<%= schedule.id %>, '<%= (schedule.study_type || 'type2') %>')" class="study-btn study-btn-view">
+          <button onclick="createStudyFromSchedule(<%= schedule.id %>, '<%= (schedule.study_type || 'type2') %>', <%= schedule.completed_study_id || 'null' %>)" class="study-btn study-btn-view">
             <i class="bi bi-plus-circle"></i> Çalışma Başlat
           </button>
           <a href="msa-plan.html" class="study-btn study-btn-edit">
@@ -1442,7 +1442,9 @@
     }
 
     // Create study from schedule
-    function createStudyFromSchedule(scheduleId, studyType) {
+    function createStudyFromSchedule(scheduleId, studyType, linkedStudyId) {
+      // Planla birlikte açılan bağlı çalışma varsa onu aç (yeni, plana bağsız çalışma açma)
+      if (linkedStudyId) { window.location.href = `data-entry.html?id=${linkedStudyId}`; return; }
       if (!confirm('Bu plandan yeni bir MSA çalışması başlatmak istiyor musunuz?')) {
         return;
       }

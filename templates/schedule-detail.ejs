@@ -207,6 +207,25 @@
           </div>
         </div>
 
+        <!-- Linked MSA study -->
+        <div class="info-row">
+          <div class="info-label">
+            <i class="bi bi-link-45deg"></i> Bağlı MSA Çalışması
+          </div>
+          <div class="info-value">
+            <% if (schedule.completed_study_id) { %>
+              <a href="data-entry.html?id=<%= schedule.completed_study_id %>">#<%= schedule.completed_study_id %> — <%= schedule.completed_study_name || 'Çalışma' %></a>
+              <a href="results.html?id=<%= schedule.completed_study_id %>" class="ms-2 small">(sonuçlar)</a>
+            <% } else { %>
+              <span class="text-muted">Bağlı çalışma yok</span>
+            <% } %>
+            <div class="d-flex gap-2 mt-2" style="max-width:640px">
+              <select id="linkStudySel" class="form-select form-select-sm"><option value="">Mevcut çalışmalar yükleniyor…</option></select>
+              <button class="btn btn-sm btn-primary text-nowrap" onclick="linkExistingStudy()"><i class="bi bi-link"></i> Bağla</button>
+            </div>
+          </div>
+        </div>
+
         <!-- Notes -->
         <% if (schedule.notes) { %>
         <div class="info-row">
@@ -249,6 +268,38 @@
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
   <script>
+    // Mevcut bir MSA çalışmasını bu plana bağla (plan.completed_study_id + çalışma.schedule_id)
+    (async function loadLinkableStudies() {
+      const sel = document.getElementById('linkStudySel');
+      try {
+        const { data, error } = await MSA.db.from(MSA.T.studies)
+          .select('id, study_name, study_type, status, gauge_number, study_date')
+          .eq('study_type', '<%= (schedule.study_type || 'type2') %>')
+          .order('id', { ascending: false }).limit(500);
+        if (error) throw error;
+        const gn = <%- JSON.stringify(schedule.gauge_number || '') %>;
+        // ÖRNEK (eğitim) çalışmaları plana bağlanmaz: plan gerçek ölçümle tamamlanmalı
+        const rows = (data || []).filter(s => !/^ÖRNEK/i.test(s.study_name || '') && s.id !== <%= schedule.completed_study_id || 0 %>);
+        rows.sort((a, b) => ((b.gauge_number === gn) - (a.gauge_number === gn)) || (b.id - a.id));
+        sel.innerHTML = '<option value="">— Bağlanacak çalışmayı seç —</option>' + rows.map(s =>
+          `<option value="${s.id}">#${s.id} · ${(s.study_name || '').replace(/</g, '&lt;')} · ${s.status || ''}${s.gauge_number === gn && gn ? ' · aynı cihaz' : ''}</option>`).join('');
+      } catch (e) { sel.innerHTML = '<option value="">Liste alınamadı: ' + e.message + '</option>'; }
+    })();
+
+    async function linkExistingStudy() {
+      const id = parseInt(document.getElementById('linkStudySel').value, 10);
+      if (!id) { alert('Önce listeden bir çalışma seç.'); return; }
+      if (!confirm('#' + id + ' numaralı çalışma bu plana bağlansın mı?')) return;
+      try {
+        let r = await MSA.db.from(MSA.T.schedule).update({ completed_study_id: id, updated_at: MSA.nowIso() }).eq('id', <%= schedule.id %>);
+        if (r.error) throw r.error;
+        r = await MSA.db.from(MSA.T.studies).update({ schedule_id: <%= schedule.id %>, is_from_schedule: true }).eq('id', id);
+        if (r.error) throw r.error;
+        alert('✅ Çalışma plana bağlandı');
+        location.reload();
+      } catch (e) { alert('❌ Bağlanamadı: ' + e.message); }
+    }
+
     async function completeSchedule() {
       if (!confirm('Bu planlamayı tamamlandı olarak işaretlemek istediğinizden emin misiniz?')) {
         return;
