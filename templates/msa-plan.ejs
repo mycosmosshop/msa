@@ -256,6 +256,33 @@
       background: #6c757d;
       color: white;
     }
+    .alt { font-size: 12px; color: var(--text-secondary); }
+    .karar { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11.5px; font-weight: 700; margin-left: 4px; }
+    .karar.ok { background: #e6f4ea; color: #1e7e4a; } .karar.sart { background: #fdf6e6; color: #b7791f; } .karar.ret { background: #fdecea; color: #c0392b; }
+    .yazdir { display: none; }
+    @page { size: A4 landscape; margin: 10mm;
+      @bottom-left { content: "PL128 Ölçüm Sistemleri Analizi (MSA) Planı · Rev. 00"; font: 7pt "Segoe UI", Arial, sans-serif; color: #5b6773; }
+      @bottom-right { content: "Sayfa " counter(page) " / " counter(pages); font: 7.5pt "Segoe UI", Arial, sans-serif; } }
+    @media print {
+      body { background: #fff !important; font-size: 8.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .navbar, .page-header, .plan-controls, .islem { display: none !important; }
+      .container { max-width: none !important; padding: 0 !important; margin: 0 !important; }
+      table.antet.yazdir { display: table; width: 100%; border-collapse: collapse; margin: 0 0 4mm; font-size: 8pt; }
+      table.antet td { border: 1px solid #000; padding: 2px 6px; color: #000; background: #fff; vertical-align: middle; }
+      .antet-logo { width: 46mm; text-align: center; } .antet-logo img { height: 14mm; width: auto; }
+      .antet-baslik { text-align: center; font-size: 12.5pt; font-weight: 700; }
+      .antet-baslik span { display: block; font-size: 8pt; font-weight: 400; color: #444; margin-top: 2px; }
+      .antet-k { width: 25mm; font-weight: 700; font-size: 7.5pt; } .antet-v { width: 30mm; }
+      .plan-table { box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; }
+      .plan-table table { font-size: 7.8pt; border-collapse: collapse; width: 100%; }
+      .plan-table th { background: #1f3a5f !important; color: #fff !important; padding: 3px 5px !important; font-size: 7.8pt !important; }
+      .plan-table td { padding: 3px 5px !important; border-bottom: 1px solid #d5dbe1 !important; vertical-align: top; }
+      .plan-table tr { break-inside: avoid; }
+      .plan-table a { color: #1b1f24; text-decoration: none; font-weight: 600; }
+      .alt { font-size: 7pt; }
+      .status-badge { padding: 0 6px !important; font-size: 7pt !important; }
+      .karar { font-size: 7pt; padding: 0 5px; }
+    }
   </style>
 </head>
 <body>
@@ -305,29 +332,48 @@
         <% }) %>
       </select>
 
+      <button class="btn btn-secondary" onclick="window.print()">
+        <i class="bi bi-printer"></i>
+        Yazdır (PL128)
+      </button>
+
       <button class="btn btn-success" onclick="exportToExcel()">
         <i class="bi bi-file-earmark-excel"></i>
         Excel'e Aktar
       </button>
     </div>
 
+    <!-- Yazdırma anteti (PL128) -->
+    <table class="antet yazdir">
+      <tr>
+        <td class="antet-logo" rowspan="4"><img src="<%= logoUrl %>" alt="Sanifoam"></td>
+        <td class="antet-baslik" rowspan="4">ÖLÇÜM SİSTEMLERİ ANALİZİ (MSA) PLANI<span id="planYiliYazi"></span></td>
+        <td class="antet-k">DOK. NO</td><td class="antet-v">PL128</td>
+      </tr>
+      <tr><td class="antet-k">YAYIN TRH.</td><td class="antet-v">19.07.2024</td></tr>
+      <tr><td class="antet-k">REV. NO / TRH.</td><td class="antet-v">00 / 19.07.2024</td></tr>
+      <tr><td class="antet-k">İLGİLİ DOK.</td><td class="antet-v">TL75 / TL324 / TL325</td></tr>
+    </table>
+
     <!-- Plan Table -->
     <div class="plan-table">
       <table>
         <thead>
           <tr>
-            <th>Ekipman</th>
-            <th>MSA Tipi</th>
-            <th>Planlanan Tarih</th>
-            <th>Sorumlu</th>
+            <th>Lokasyon</th>
+            <th>Cihaz / yöntem</th>
+            <th>MSA tipi</th>
+            <th>Parça · karakteristik</th>
+            <th>Plan tarihi</th>
+            <th>Yapan</th>
             <th>Durum</th>
-            <th>Tamamlanma</th>
-            <th>İşlemler</th>
+            <th>Çalışma · sonuç</th>
+            <th class="islem">İşlemler</th>
           </tr>
         </thead>
         <tbody id="planTableBody">
           <tr>
-            <td colspan="7">
+            <td colspan="9">
               <div class="empty-state">
                 <i class="bi bi-calendar-x"></i>
                 <h3>Henüz plan eklenmemiş</h3>
@@ -428,6 +474,18 @@
       };
     }
 
+    function sayi(v, h) { return (v == null || isNaN(v)) ? '-' : Number(v).toFixed(h).replace('.', ','); }
+    function sonucHucre(plan) {
+      const st = plan.study;
+      if (!st) return '<span class="alt">Çalışma yok</span>';
+      const attr = (st.type || plan.study_type) === 'attribute';
+      const link = `<a href="${attr ? 'attr-results' : 'results'}.html?id=${st.id}">#${st.id}</a>`;
+      if (st.status !== 'calculated') return `${link} <span class="alt">· veri bekleniyor</span>`;
+      const karar = { acceptable: ['Kabul', 'ok'], marginal: ['Şartlı', 'sart'], unacceptable: ['Ret', 'ret'] }[st.ok] || ['-', ''];
+      const deger = attr ? `kappa ${sayi(st.kappa, 3)}` : `%GRR ${sayi(st.grr, 1)} · ndc ${st.ndc == null ? '-' : st.ndc}`;
+      return `${link} · ${deger} <span class="karar ${karar[1]}">${karar[0]}</span>`;
+    }
+
     function renderPlans() {
       const tbody = document.getElementById('planTableBody');
       const filterStatus = document.getElementById('filterStatus').value;
@@ -459,7 +517,7 @@
       if (filtered.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="7">
+            <td colspan="9">
               <div class="empty-state">
                 <i class="bi bi-calendar-x"></i>
                 <h3>Plan bulunamadı</h3>
@@ -472,6 +530,9 @@
       }
 
       filtered.sort((a, b) => {
+        const l = (a.location || '').localeCompare(b.location || '', 'tr'); if (l) return l;
+        const SIRA = { type1: 1, type2: 2, type3: 3, attribute: 4 };
+        const t = (SIRA[a.study_type] || 2) - (SIRA[b.study_type] || 2); if (t) return t;
         const dateA = a.plannedDate ? new Date(a.plannedDate) : null;
         const dateB = b.plannedDate ? new Date(b.plannedDate) : null;
         if (!dateA && !dateB) return 0;
@@ -488,16 +549,18 @@
 
         return `
           <tr>
+            <td>${escapeHtml(plan.location || '-')}</td>
             <td>
               <strong>${escapeHtml(plan.equipmentName)}</strong>
-              ${plan.gauge_number ? `<div style="font-size: 12px; color: var(--text-secondary);">${escapeHtml(plan.gauge_number)}</div>` : ''}
+              ${plan.gauge_number ? `<div class="alt">${escapeHtml(plan.gauge_number)}</div>` : ''}
             </td>
             <td>${escapeHtml(typeLabel)}</td>
+            <td>${escapeHtml(plan.part_name || '-')}${plan.characteristic ? `<div class="alt">${escapeHtml(plan.characteristic)}${plan.tolerance ? ' · ' + escapeHtml(plan.tolerance) : ''}</div>` : ''}</td>
             <td>${formatDate(plan.plannedDate)}</td>
-            <td>${escapeHtml(plan.responsible)}</td>
+            <td>${escapeHtml((plan.study && plan.study.by) || plan.responsible)}</td>
             <td><span class="status-badge ${statusMeta.badgeClass}">${statusMeta.label}</span></td>
-            <td>${formatDate(completedValue)}</td>
-            <td>
+            <td>${sonucHucre(plan)}</td>
+            <td class="islem">
               <div class="action-buttons">
                 <button class="btn btn-sm btn-warning" onclick="createStudyFromSchedule(${plan.id}, ${JSON.stringify(plan.study_type || 'type2')}, ${plan.completed_study_id || 'null'})" title="Çalışmayı Başlat">
                   <i class="bi bi-play-circle"></i>
@@ -565,6 +628,10 @@
     }
 
     document.addEventListener('DOMContentLoaded', renderPlans);
+    window.addEventListener('beforeprint', () => {
+      const y = document.getElementById('filterYear').value;
+      document.getElementById('planYiliYazi').textContent = (y === 'all' ? 'Tüm yıllar' : 'Plan yılı: ' + y) + ' · Yazdırma: ' + new Date().toLocaleDateString('tr-TR');
+    });
   </script>
 </body>
 </html>
