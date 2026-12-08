@@ -742,7 +742,7 @@
     }
     
     /* Print/PDF Styles */
-    .print-header {
+    .print-header, .imza-blok {
       display: none;
     }
     
@@ -899,6 +899,85 @@
         border-color: #f44336 !important;
       }
     }
+  
+    /* Resmi rapor çıktısı (yalnız yazdırma) */
+    @page {
+      size: A4; margin: 13mm 10mm 13mm;
+      @top-left { content: "SANİFOAM · Ölçüm Sistemi Analizi (MSA) — Gage R&R Raporu"; font: 7.5pt "Segoe UI", Arial, sans-serif; color: #5b6773; vertical-align: bottom; padding-bottom: 2mm; }
+      @top-right { content: "Çalışma No <%= study.id %>"; font: 7.5pt "Segoe UI", Arial, sans-serif; color: #5b6773; vertical-align: bottom; padding-bottom: 2mm; }
+      @bottom-left { content: "FR86 MSA Analiz Formu · Rev. 02"; font: 7pt "Segoe UI", Arial, sans-serif; color: #5b6773; }
+      @bottom-right { content: "Sayfa " counter(page) " / " counter(pages); font: 7.5pt "Segoe UI", Arial, sans-serif; color: #1b1f24; }
+    }
+    @page :first { @top-left { content: none; } @top-right { content: none; } }
+    @media print {
+      html, body { background: #fff !important; }
+      body, .container { font-family: "Segoe UI", Arial, sans-serif !important; font-size: 9pt; color: #1b1f24 !important; }
+      .container { padding: 0 !important; margin: 0 !important; }
+      .print-header { background: none !important; border: none !important; border-radius: 0 !important; padding: 0 !important; margin: 0 0 8px !important; }
+      .print-header table.antet { width: 100% !important; border-collapse: collapse !important; margin: 0 0 6px !important; font-size: 8pt !important; }
+      .print-header table.antet td { border: 1px solid #000 !important; background: #fff !important; padding: 2px 6px !important; color: #000 !important; vertical-align: middle; }
+      .antet-logo { width: 46mm; text-align: center; } .antet-logo img { height: 15mm !important; width: auto; }
+      .antet-baslik { text-align: center; font-size: 12.5pt; font-weight: 700; line-height: 1.25; letter-spacing: .3px; }
+      .antet-baslik span { display: block; font-size: 7.5pt; font-weight: 400; color: #444; letter-spacing: 0; margin-top: 2px; }
+      .antet-k { width: 25mm; font-weight: 700; font-size: 7.5pt !important; } .antet-v { width: 27mm; font-size: 8pt !important; }
+      .print-header-title { justify-content: flex-start !important; font-size: 10pt !important; color: #1b1f24 !important; margin: 6px 0 !important; gap: 8px !important; }
+      .rapor-karar-etiket { font-weight: 600; }
+      .status-badge { border-radius: 2px !important; padding: 1px 8px !important; font-size: 9.5pt !important; }
+      .print-study-info { grid-template-columns: repeat(4, 1fr) !important; gap: 0 !important; padding: 0 !important; margin: 0 !important; border: 1px solid #9aa5b1; border-radius: 0 !important; }
+      .print-info-item { border-left: none !important; border-right: 1px solid #d5dbe1; border-bottom: 1px solid #d5dbe1; padding: 3px 6px !important; }
+      .print-info-label { font-size: 6.8pt !important; letter-spacing: .3px !important; color: #5b6773 !important; margin-bottom: 1px !important; }
+      .print-info-value { font-size: 8.6pt !important; font-weight: 600 !important; }
+      .section, .interpretation { margin: 0 0 7px !important; page-break-inside: auto !important; break-inside: auto !important; }
+      .section-title, .interpretation > h3, .recommendation-box > h3 {
+        font-size: 9.5pt !important; font-weight: 700 !important; color: #1f3a5f !important; letter-spacing: .2px;
+        background: none !important; border: none !important; border-bottom: 1.5px solid #1f3a5f !important; border-radius: 0 !important;
+        padding: 0 0 2px !important; margin: 8px 0 4px !important; break-after: avoid; }
+      .interpretation, .recommendation-box, .traffic-light-container {
+        background: #fff !important; box-shadow: none !important; border: none !important; border-radius: 0 !important; padding: 0 !important; color: #1b1f24 !important; }
+      .interpretation p { margin: 1px 0 !important; font-size: 8.6pt !important; line-height: 1.45 !important; }
+      .metric-highlight { background: #fff !important; color: #1b1f24 !important; border: 1px solid #1f3a5f !important; border-radius: 2px !important; padding: 0 5px !important; font-weight: 700 !important; box-shadow: none !important; }
+      .recommendation-box p, .recommendation-box li { font-size: 8.6pt !important; line-height: 1.45 !important; margin: 0 !important; }
+      .recommendation-box ul { margin: 2px 0 0 14px !important; padding: 0 !important; }
+      .recommendation-box > div { display: none !important; }
+      .traffic-light-container { display: flex !important; gap: 8mm; }
+      .traffic-light-row { flex: 1; margin: 0 !important; padding: 0 !important; }
+      .traffic-light-label { font-size: 7.5pt !important; margin-bottom: 12px !important; }
+      .traffic-light { height: 14px !important; border-radius: 0 !important; }
+      .traffic-scale { font-size: 6.5pt !important; }
+      table { font-size: 7.8pt !important; border-collapse: collapse !important; width: 100% !important; box-shadow: none !important; border-radius: 0 !important; margin: 0 0 4px !important; }
+      th { background: #1f3a5f !important; color: #fff !important; padding: 3px 6px !important; font-weight: 600 !important; border: none !important; }
+      td { padding: 2px 6px !important; border: none !important; border-bottom: 1px solid #e1e5ea !important; background: #fff !important; }
+      tbody tr:nth-child(even) td { background: #f4f6f8 !important; }
+      .section h3 { font-size: 8.6pt !important; margin: 5px 0 2px !important; color: #1b1f24 !important; }
+      .section p, .section small { font-size: 7.6pt !important; line-height: 1.35 !important; margin: 2px 0 !important; }
+      .chart-grid { break-before: page; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 4mm !important; margin: 0 !important; }
+      .chart-grid::before { content: "Grafikler"; grid-column: 1 / -1; font-size: 9.5pt; font-weight: 700; color: #1f3a5f;
+        letter-spacing: .2px; border-bottom: 1.5px solid #1f3a5f; padding-bottom: 2px; }
+      .chart-container { min-height: 0 !important; height: auto !important; padding: 3mm !important; margin: 0 !important; border: 1px solid #c9d0d7 !important;
+        border-radius: 0 !important; box-shadow: none !important; background: #fff !important; break-inside: avoid !important; page-break-inside: avoid !important; }
+      .chart-title { font-size: 8.6pt !important; font-weight: 700 !important; color: #1f3a5f !important; text-align: left !important; margin: 0 0 2mm !important; }
+      .chart-grid > .chart-container { grid-column: auto !important; }
+      .chart-container .chart-wrapper { height: 47mm !important; min-height: 0 !important; }
+      .chart-container .chart-wrapper canvas { width: 100% !important; height: 100% !important; max-width: 100% !important; }
+      .chart-container > div:not(.chart-wrapper):not(.matrix-plot-wrapper) { display: none !important; }
+      .imza-blok { display: block !important; break-after: page; break-inside: avoid; margin-top: 4mm; }
+      .imza-blok table.kapsam td { background: #fff !important; padding: 3px 6px !important; border: 1px solid #c9d0d7 !important; font-size: 8.4pt !important; }
+      .imza-blok table.kapsam td:first-child { width: 34mm; font-weight: 600; background: #f4f6f8 !important; }
+      .imza-blok table.imza { margin-top: 6mm !important; table-layout: fixed; }
+      .imza-blok table.imza th { background: #fff !important; color: #000 !important; border: 1px solid #000 !important; font-size: 8.5pt !important; }
+      .imza-blok table.imza td { background: #fff !important; border: 1px solid #000 !important; height: 7mm; vertical-align: top; }
+      .imza-blok table.imza tr.imza-satir td { height: 16mm; }
+      .imza-blok table.imza td span { font-size: 6.8pt; color: #5b6773; }
+      .imza-blok td { text-align: left !important; }
+      .recommendation-box ul { list-style: none !important; margin-left: 0 !important; }
+      .section h3 { break-after: avoid; }
+      .matrix-plot-grid { gap: 2px !important; margin: 0 !important; }
+      .matrix-plot-cell { min-height: 0 !important; max-height: none !important; }
+      .matrix-plot-wrapper { width: 46mm !important; max-width: 100% !important; margin: 0 auto !important; padding: 4mm 0 0 5mm !important; overflow: visible; }
+      .matrix-plot-cell > div[style*="top: -30px"] { top: -11px !important; font-size: 6.5pt !important; line-height: 1 !important; }
+      .matrix-plot-cell > div[style*="left: -80px"] { left: -10mm !important; width: 13mm !important; white-space: normal !important; text-align: center; line-height: 1.05 !important; font-size: 6.5pt !important; }
+      .matrix-plot-cell > span { font-size: 6pt !important; }
+    }
   </style>
 </head>
 <body>
@@ -1025,34 +1104,31 @@
     
     <!-- Print Header (only visible when printing) -->
     <div class="print-header">
-      <!-- Logo and Brand Header for PDF -->
-      <div style="display: flex; align-items: center; gap: 20px; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 3px solid <%= branding?.primary_color || '#667eea' %>;">
-        <img src="images/<%= branding?.logo_filename || 'gageai-logo.png' %>" alt="<%= branding?.company_name || 'GageAI' %> Logo" style="height: 60px; width: auto;">
-        <div style="flex: 1;">
-          <h2 style="margin: 0; font-size: 24px; color: <%= branding?.primary_color || '#667eea' %>; font-weight: bold;"><%= branding?.company_name || 'GageAI – Smart Gage R&R Analytics' %></h2>
-          <% if (branding?.company_tagline) { %>
-          <p style="margin: 5px 0 0 0; font-size: 14px; color: #666;"><%= branding.company_tagline %></p>
-          <% } %>
-        </div>
-        <div style="text-align: right; color: #999; font-size: 12px;">
-          <div>Rapor Tarihi:</div>
-          <div style="font-weight: bold; color: #333;"><%= new Date().toLocaleDateString('tr-TR') %></div>
-        </div>
-      </div>
+      <!-- Sanifoam anteti (FR124 düzeni) — yalnız yazdırma -->
+      <table class="antet">
+        <tr>
+          <td class="antet-logo" rowspan="4"><img src="images/<%= branding?.logo_filename || 'gageai-logo.png' %>" alt="Sanifoam"></td>
+          <td class="antet-baslik" rowspan="4">ÖLÇÜM SİSTEMİ ANALİZİ (MSA)<br>GAGE R&amp;R RAPORU<span>Değişken ölçüm · Çapraz ANOVA · AIAG MSA 4. baskı</span></td>
+          <td class="antet-k">DOK. NO</td><td class="antet-v">FR86</td>
+        </tr>
+        <tr><td class="antet-k">YAYIN TRH.</td><td class="antet-v">17.03.2011</td></tr>
+        <tr><td class="antet-k">REV. NO / TRH.</td><td class="antet-v">02 / 27.01.2012</td></tr>
+        <tr><td class="antet-k">İLGİLİ DOK.</td><td class="antet-v">PL128 / TL325</td></tr>
+      </table>
       
       <div class="print-header-title">
-        📊 GAGE R&R ANALIZ RAPORU
+        <span class="rapor-karar-etiket">Değerlendirme sonucu:</span>
         <% 
           // Reuse status variables from header
           let printStatusClass = 'status-unacceptable';
-          let printStatusText = 'Unacceptable';
+          let printStatusText = 'Kabul edilemez';
           
           if (results.gaugeEvaluation.totalGaugeRR.pctStudyVar < 10) {
             printStatusClass = 'status-acceptable';
-            printStatusText = 'Acceptable';
+            printStatusText = 'Kabul edilebilir';
           } else if (results.gaugeEvaluation.totalGaugeRR.pctStudyVar < 30) {
             printStatusClass = 'status-marginal';
-            printStatusText = 'Marginal';
+            printStatusText = 'Şartlı kabul';
           }
         %>
         <span class="status-badge <%= printStatusClass %>"><%= printStatusText %></span>
@@ -1060,63 +1136,69 @@
       
       <div class="print-study-info">
         <div class="print-info-item">
-          <div class="print-info-label">Title (Çalışma Adı)</div>
+          <div class="print-info-label">Çalışma no</div>
+          <div class="print-info-value"><%= study.id %></div>
+        </div>
+        <div class="print-info-item">
+          <div class="print-info-label">Çalışma tarihi</div>
+          <div class="print-info-value"><%= (study.study_date || study.created_at) ? new Date(study.study_date || study.created_at).toLocaleDateString('tr-TR') : '-' %></div>
+        </div>
+        <div class="print-info-item">
+          <div class="print-info-label">Çalışmayı yapan</div>
+          <div class="print-info-value"><%= study.performed_by || '-' %></div>
+        </div>
+        <div class="print-info-item">
+          <div class="print-info-label">Rapor tarihi</div>
+          <div class="print-info-value"><%= new Date().toLocaleDateString('tr-TR') %></div>
+        </div>
+        <div class="print-info-item">
+          <div class="print-info-label">Çalışma</div>
           <div class="print-info-value"><%= study.study_name %></div>
         </div>
         
         <% if (study.gauge_name) { %>
         <div class="print-info-item">
-          <div class="print-info-label">Gauge Name</div>
+          <div class="print-info-label">Ölçüm cihazı</div>
           <div class="print-info-value"><%= study.gauge_name %></div>
         </div>
         <% } %>
         
         <% if (study.gauge_number) { %>
         <div class="print-info-item">
-          <div class="print-info-label">Gauge Number</div>
+          <div class="print-info-label">Cihaz no</div>
           <div class="print-info-value"><%= study.gauge_number %></div>
         </div>
         <% } %>
         
         <% if (study.location) { %>
         <div class="print-info-item">
-          <div class="print-info-label">Location</div>
+          <div class="print-info-label">Lokasyon</div>
           <div class="print-info-value"><%= study.location %></div>
         </div>
         <% } %>
         
-        <div class="print-info-item">
-          <div class="print-info-label">Date</div>
-          <div class="print-info-value"><% if (study.created_at) { %><%= new Date(study.created_at).toLocaleDateString('tr-TR') %><% } else { %><span style="color: var(--text-secondary); font-style: italic;">Tarih belirtilmemi�</span><% } %></div>
-        </div>
         
         <% if (study.part_name) { %>
         <div class="print-info-item">
-          <div class="print-info-label">Part Name</div>
+          <div class="print-info-label">Parça</div>
           <div class="print-info-value"><%= study.part_name %></div>
         </div>
         <% } %>
         
         <% if (study.characteristic) { %>
         <div class="print-info-item">
-          <div class="print-info-label">Characteristic</div>
+          <div class="print-info-label">Karakteristik</div>
           <div class="print-info-value"><%= study.characteristic %></div>
         </div>
         <% } %>
         
         <% if (study.tolerance_spec) { %>
         <div class="print-info-item">
-          <div class="print-info-label">Tolerance (Specification)</div>
+          <div class="print-info-label">Tolerans</div>
           <div class="print-info-value"><%= study.tolerance_spec %></div>
         </div>
         <% } %>
         
-        <% if (study.performed_by) { %>
-        <div class="print-info-item">
-          <div class="print-info-label">Performed By</div>
-          <div class="print-info-value"><%= study.performed_by %></div>
-        </div>
-        <% } %>
         
         <% if (study.description) { %>
         <div class="print-info-item" style="grid-column: 1 / -1;">
@@ -1555,6 +1637,23 @@
       </div>
     </div>
     <% } %>
+
+    <!-- Kapsam + imza (yalnız yazdırma) -->
+    <% const imzaOps = (typeof operators !== 'undefined' && operators ? operators : []).slice().sort((a, b) => a.operator_number - b.operator_number); %>
+    <div class="imza-blok">
+      <h2 class="section-title">Çalışma kapsamı</h2>
+      <table class="kapsam">
+        <tr><td>Değerlendiriciler</td><td><%= imzaOps.map(o => o.operator_name).join(', ') || '-' %></td></tr>
+        <tr><td>Ölçüm düzeni</td><td><%= study.num_operators %> değerlendirici × <%= study.num_parts %> parça × <%= study.num_trials %> tekrar = <%= study.num_operators * study.num_parts * study.num_trials %> ölçüm</td></tr>
+        <tr><td>Kabul kriteri</td><td>%GRR ≤ %10 kabul · %10–30 şartlı kabul · > %30 kabul edilemez · ndc ≥ 5 (TL75)</td></tr>
+      </table>
+      <table class="imza">
+        <tr><th>Hazırlayan</th><th>Kontrol Eden</th><th>Onaylayan</th></tr>
+        <tr><td><span>Ad Soyad</span></td><td><span>Ad Soyad</span></td><td><span>Ad Soyad</span></td></tr>
+        <tr class="imza-satir"><td><span>İmza</span></td><td><span>İmza</span></td><td><span>İmza</span></td></tr>
+        <tr><td><span>Tarih</span></td><td><span>Tarih</span></td><td><span>Tarih</span></td></tr>
+      </table>
+    </div>
 
     <!-- ANOVA Table -->
     <% if (analysisOptions.anova_table !== false) { %>
@@ -4813,6 +4912,35 @@
   
   <!-- Theme Switcher Script -->
   <script src="js/theme-switcher.js"></script>
+
+  <script>
+    (() => {
+      const EMOJI = /[\p{Extended_Pictographic}\uFE0F\u200D]+\s*/gu;
+      const SEC = '.section-title, .chart-title, .interpretation > h3, .recommendation-box > h3, .recommendation-box li, .print-header-title';
+      // Yazdırma başında düzen hâlâ ekrandadır: grafikleri A4'teki gerçek boyutlarına (mm) ve yüksek çözünürlüğe ayarla
+      const MM = 96 / 25.4;
+      // k: grafik k kat büyük çizilip CSS ile küçülür → sabit piksel yazılar orantılı küçülür, oran bozulmaz
+      const boyutla = (secici, w, h, k) => document.querySelectorAll(secici).forEach(cv => {
+        const c = window.Chart && Chart.getChart(cv); if (!c) return;
+        c._eskiDpr = c.options.devicePixelRatio; c.options.devicePixelRatio = 2; c.resize(Math.round(w * MM * k), Math.round(h * MM * k));
+      });
+      const geriAl = () => { if (window.Chart) Object.values(Chart.instances).forEach(c => {
+        if ('_eskiDpr' in c) { c.options.devicePixelRatio = c._eskiDpr; delete c._eskiDpr; } c.resize(); }); };
+      window.addEventListener('beforeprint', () => {
+        document.querySelectorAll(SEC).forEach(el => el.childNodes.forEach(n => {
+          if (n.nodeType !== 3) return;
+          const v = n.nodeValue.replace(EMOJI, '');
+          if (v !== n.nodeValue) { n._eski = n.nodeValue; n.nodeValue = v; }
+        }));
+        boyutla('.chart-grid .chart-wrapper canvas', 86, 47, 1.7);
+        boyutla('.matrix-plot-cell canvas', 13, 13, 2.3);
+      });
+      window.addEventListener('afterprint', () => {
+        document.querySelectorAll(SEC).forEach(el => el.childNodes.forEach(n => { if (n._eski !== undefined) { n.nodeValue = n._eski; delete n._eski; } }));
+        geriAl();
+      });
+    })();
+  </script>
 </body>
 </html>
 
