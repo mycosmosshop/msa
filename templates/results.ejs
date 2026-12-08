@@ -2609,15 +2609,16 @@
           <canvas id="xbarChart"></canvas>
         </div>
         <div class="chart-description">
-          <strong>Grafik Açıklaması:</strong> Operatörler arası ortalama karşılaştırması. 
-          Tüm operatörlerin ortalamaları benzer ve kontrol limitleri içinde kalmalı. Bir operatör sistematik olarak yüksek veya düşük ölçüm yapıyorsa, eğitim veya kalibrasyon gerekir.
+          <strong>Grafik Açıklaması:</strong> Her operatörün her parça için ortalaması. Kontrol limitleri parçalardan değil ölçüm tekrarlarının aralığından (R̄) hesaplanır,
+          yani yalnızca ölçüm hatasının genişliğini gösterir. MSA'da noktaların <strong>çoğunun (en az yarısının) limit dışında</strong> olması istenir: cihaz parçaları birbirinden ayırt edebiliyor demektir.
+          Üç operatörün çizgileri aynı deseni izlemeli; bir operatörün çizgisi sürekli yukarıda veya aşağıdaysa operatörler arası fark vardır.
         </div>
         
         <div class="chart-description" id="xbarChartInterpretation" style="margin-top: 10px;"></div>
         
         <!-- Test Results for X̄ Chart -->
         <div style="margin-top: 20px; padding: 15px; background: var(--card-bg, #f8f9fa); border-radius: 8px; border-left: 4px solid #667eea;">
-          <h4 style="margin-top: 0; color: #667eea;">Test results for x̄-bar chart</h4>
+          <h4 style="margin-top: 0; color: #667eea;">X̄ grafiği: limit dışı noktalar (parça ayırt etme)</h4>
           <div id="xbarTestResults"></div>
         </div>
       </div>
@@ -3494,44 +3495,24 @@
         
         let testResultsHTML = `<table style="width: 100%; border-collapse: collapse; font-size: 12px; color: ${textColorX};">`;
         testResultsHTML += `<thead><tr style="background: ${thBgColorX}; font-weight: bold;">`;
-        testResultsHTML += `<th style="padding: 6px; border: 1px solid ${borderColorX};">Operator</th>`;
-        testResultsHTML += `<th style="padding: 6px; border: 1px solid ${borderColorX};">Test 1: Beyond limit</th>`;
-        testResultsHTML += `<th style="padding: 6px; border: 1px solid ${borderColorX};">Test 4: Increasing variation</th>`;
+        testResultsHTML += `<th style="padding: 6px; border: 1px solid ${borderColorX};">Operatör</th>`;
+        testResultsHTML += `<th style="padding: 6px; border: 1px solid ${borderColorX};">Limit dışı nokta</th>`;
+        testResultsHTML += `<th style="padding: 6px; border: 1px solid ${borderColorX};">Ortalama</th>`;
         testResultsHTML += '</tr></thead><tbody>';
         
-        operators.forEach(op => {
-          const test1 = testResults.test1.filter(t => t.operator === op);
-          const test4 = testResults.test4.filter(t => t.operator === op);
-          
-          // Get operator name directly from data (as it appears in Excel)
+        operators.forEach((op, opIdx) => {
+          const disari = testResults.test1.filter(t => t.operator === op).length;
+          const opAvg = avgData.slice(opIdx * parts.length, (opIdx + 1) * parts.length);
+          const ort = opAvg.reduce((s, v) => s + v, 0) / opAvg.length;
           const operatorData = controlCharts.xbarChart.data.find(d => d.operator === op);
           const operatorName = operatorData?.operator_name || getOperatorName(op);
-          
           testResultsHTML += `<tr><td style="padding: 6px; border: 1px solid ${borderColorX}; font-weight: bold;">${operatorName}</td>`;
-          
-          // Test 1
-          if (test1.length > 0) {
-            testResultsHTML += `<td style="padding: 6px; border: 1px solid ${borderColorX}; background: ${tdBgColorX};">`;
-            test1.forEach(f => testResultsHTML += `Point ${f.point}<br>`);
-            testResultsHTML += '</td>';
-          } else {
-            testResultsHTML += `<td style="padding: 6px; border: 1px solid ${borderColorX};">✓</td>`;
-          }
-          
-          // Test 4
-          if (test4.length > 0) {
-            testResultsHTML += `<td style="padding: 6px; border: 1px solid ${borderColorX}; background: ${tdBgColorX};">`;
-            test4.forEach(f => testResultsHTML += `Point ${f.startPoint}<br>`);
-            testResultsHTML += '</td>';
-          } else {
-            testResultsHTML += `<td style="padding: 6px; border: 1px solid ${borderColorX};">✓</td>`;
-          }
-          
-          testResultsHTML += '</tr>';
+          testResultsHTML += `<td style="padding: 6px; border: 1px solid ${borderColorX};">${disari} / ${parts.length} (%${Math.round(100 * disari / parts.length)})</td>`;
+          testResultsHTML += `<td style="padding: 6px; border: 1px solid ${borderColorX};">${ort.toPrecision(6)}</td></tr>`;
         });
         
         testResultsHTML += '</tbody></table>';
-        testResultsHTML += `<p style="margin-top: 8px; font-size: 11px; color: ${noteColorX};"><strong>Note:</strong> Points where a test failed.</p>`;
+        testResultsHTML += `<p style="margin-top: 8px; font-size: 11px; color: ${noteColorX};"><strong>Not:</strong> MSA'da limit dışı nokta iyi işarettir; en az %50 hedeflenir (AIAG MSA).</p>`;
         
         document.getElementById('xbarTestResults').innerHTML = testResultsHTML;
       }
@@ -3546,63 +3527,20 @@
         const borderColor = isDark ? 'rgba(102, 126, 234, 0.3)' : '#bfdbfe';
         const textColor = isDark ? '#e8e8e8' : '#333';
         
-        let interpretation = '';
-        let hasIssues = false;
-        
-        // Test 1: Points beyond limits
-        const test1Failures = testResults.test1.length;
-        if (test1Failures > 0) {
-          hasIssues = true;
-          const affectedOps = [...new Set(testResults.test1.map(t => {
-            const opData = controlCharts.xbarChart.data.find(d => d.operator === t.operator);
-            return opData?.operator_name || t.operator;
-          }))];
-          interpretation += `<div style="margin-bottom: 10px;">
-            <strong>⚠️ Test 1 Başarısız - Kontrol Limitleri Dışında Noktalar:</strong><br>
-            <span style="color: #2563eb;">${test1Failures} nokta kontrol limitleri dışında (UCL veya LCL).</span><br>
-            <strong>Etkilenen Operatörler:</strong> ${affectedOps.join(', ')}<br>
-            <strong>Yorum:</strong> Bu operatörler sistematik olarak yüksek veya düşük ölçüm yapıyor. 
-            Bias (sapma) problemi var - operatör eğitimi veya ölçüm tekniği gözden geçirilmeli.
-          </div>`;
-        }
-        
-        // Test 4: Increasing variation
-        const test4Failures = testResults.test4.length;
-        if (test4Failures > 0) {
-          hasIssues = true;
-          const affectedOps = [...new Set(testResults.test4.map(t => {
-            const opData = controlCharts.xbarChart.data.find(d => d.operator === t.operator);
-            return opData?.operator_name || t.operator;
-          }))];
-          interpretation += `<div style="margin-bottom: 10px;">
-            <strong>⚠️ Test 4 Başarısız - Ortalamada Trend:</strong><br>
-            <span style="color: #2563eb;">2/3 nokta CL'den 2σ uzaklıkta (aynı tarafta).</span><br>
-            <strong>Etkilenen Operatörler:</strong> ${affectedOps.join(', ')}<br>
-            <strong>Yorum:</strong> Operatörler arası sistematik fark var (reproducibility problemi). 
-            Farklı ölçüm teknikleri veya ekipman kullanımı söz konusu olabilir.
-          </div>`;
-        }
-        
-        // Overall assessment
-        if (!hasIssues) {
-          interpretation = `<div style="padding: 12px; background: ${isDark ? 'rgba(72, 187, 120, 0.1)' : '#f0fff4'}; 
-            border: 1px solid ${isDark ? 'rgba(72, 187, 120, 0.3)' : '#9ae6b4'}; 
-            border-radius: 6px; color: ${textColor};">
-            <strong>✅ X̄ Chart İyi Durumda:</strong><br>
-            Tüm operatörlerin ortalamaları benzer ve kontrol limitleri içinde. 
-            Operatörler arası farklılık (reproducibility) kabul edilebilir seviyede.
-          </div>`;
-        } else {
-          interpretation = `<div style="padding: 12px; background: ${bgColor}; 
-            border: 1px solid ${borderColor}; border-radius: 6px; color: ${textColor};">
-            ${interpretation}
-            <strong>📋 Önerilen Aksiyonlar:</strong><br>
-            1. Tüm operatörleri standart ölçüm tekniğinde eğitin<br>
-            2. Ölçüm prosedürünü yazılı hale getirin ve paylaşın<br>
-            3. Operatörler arası farklılıkların nedenini araştırın<br>
-            4. Referans standart kullanarak operatör bias'ını belirleyin
-          </div>`;
-        }
+        const oran = avgData.length ? 100 * testResults.test1.length / avgData.length : 0;
+        const ortlar = operators.map((op, i) => {
+          const v = avgData.slice(i * parts.length, (i + 1) * parts.length);
+          return v.reduce((s, x) => s + x, 0) / v.length;
+        });
+        const ortFark = Math.max(...ortlar) - Math.min(...ortlar);
+        const iyi = oran >= 50;
+        const interpretation = `<div style="padding: 12px; background: ${iyi ? (isDark ? 'rgba(72, 187, 120, 0.1)' : '#f0fff4') : bgColor};
+          border: 1px solid ${iyi ? (isDark ? 'rgba(72, 187, 120, 0.3)' : '#9ae6b4') : borderColor}; border-radius: 6px; color: ${textColor};">
+          <strong>${iyi ? '✅ Parçalar ayırt edilebiliyor' : '⚠️ Parça ayırt etme yetersiz'}:</strong>
+          noktaların %${Math.round(oran)}'i (${testResults.test1.length} / ${avgData.length}) kontrol limitleri dışında.
+          ${iyi ? 'Ölçüm hatası parçalar arası farka göre küçük.' : 'Ölçüm hatası parçalar arası farka göre büyük; ndc ve %GRR sonucuyla birlikte değerlendirin, daha hassas cihaz veya daha geniş parça yelpazesi gerekebilir.'}<br>
+          <strong>Operatör ortalamaları arası en büyük fark:</strong> ${ortFark.toPrecision(3)} (ayrıntı: Reproducibility / AV sonucu).
+        </div>`;
         
         document.getElementById('xbarChartInterpretation').innerHTML = interpretation;
       }
