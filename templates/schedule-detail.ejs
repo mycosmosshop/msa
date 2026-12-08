@@ -93,7 +93,7 @@
               MSA Planlama Detayı
             </h4>
           </div>
-          <a href="schedule-master.html" class="btn btn-light btn-sm">
+          <a href="msa-plan.html" class="btn btn-light btn-sm">
             <i class="bi bi-arrow-left"></i> Geri
           </a>
         </div>
@@ -229,7 +229,7 @@
               <div style="border:1px solid #dee2e6;border-radius:10px;padding:12px 14px;max-width:640px">
                 <div><b>Çalışma #<%= schedule.completed_study_id %></b> — <%= L.name || schedule.completed_study_name || 'Çalışma' %></div>
                 <div class="small text-muted mt-1">
-                  <%= hesapli ? 'Hesaplandı' : 'Veri bekleniyor' %><%= L.by ? ' · Yapan: ' + L.by : '' %><%= L.date ? ' · ' + new Date(L.date).toLocaleDateString('tr-TR') : '' %>
+                  <%= hesapli ? 'Hesaplandı' : (linked ? 'Veri bekleniyor' : 'Çalışma bilgisi okunamadı — sayfayı yenileyin') %><%= L.by ? ' · Yapan: ' + L.by : '' %><%= L.date ? ' · ' + new Date(L.date).toLocaleDateString('tr-TR') : '' %>
                 </div>
                 <% if (hesapli) { %>
                 <div class="mt-2" style="font-size:15px">
@@ -240,6 +240,7 @@
                 <div class="d-flex gap-2 mt-2">
                   <% if (hesapli) { %><a class="btn btn-sm btn-primary" href="<%= _ap %>results.html?id=<%= schedule.completed_study_id %>"><i class="bi bi-file-earmark-text"></i> Sonuç raporu</a><% } %>
                   <a class="btn btn-sm btn-outline-secondary" href="<%= _ap %>data-entry.html?id=<%= schedule.completed_study_id %>"><i class="bi bi-pencil"></i> Veri girişi</a>
+                  <button class="btn btn-sm btn-outline-danger ms-auto" onclick="unlinkStudy()"><i class="bi bi-x-lg"></i> Bağlantıyı kaldır</button>
                 </div>
                 <div class="small text-muted mt-2">Çalışma hesaplanınca plan otomatik "Tamamlandı" olur. Planda cihaz, parça, karakteristik, tolerans veya lokasyon değişirse çalışmaya da yansır.</div>
               </div>
@@ -280,8 +281,11 @@
 
         <!-- Actions -->
         <div class="mt-4 d-flex gap-2">
-          <a href="index.html?view=studies" class="btn btn-secondary">
-            <i class="bi bi-arrow-left"></i> Çalışmalara Dön
+          <a href="msa-plan.html" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> MSA Planına Dön
+          </a>
+          <a href="schedule-edit.html?id=<%= schedule.id %>" class="btn btn-primary">
+            <i class="bi bi-pencil-square"></i> Planı Düzenle
           </a>
           <% if (schedule.status === 'planned') { %>
           <button class="btn btn-success" onclick="completeSchedule()">
@@ -316,12 +320,33 @@
       } catch (e) { sel.innerHTML = '<option value="">Liste alınamadı: ' + e.message + '</option>'; }
     })();
 
+    // Bağlantıyı kaldır: çalışma silinmez, yalnız plandan ayrılır; plan yeniden "Planlandı" olur
+    async function unlinkStudy() {
+      if (!confirm('#<%= schedule.completed_study_id || '' %> numaralı çalışmanın bu planla bağlantısı kaldırılsın mı? Çalışma silinmez, plan yeniden "Planlandı" olur.')) return;
+      try {
+        let r = await MSA.db.from(MSA.T.schedule).update({ completed_study_id: null, status: 'planned', completed_at: null, updated_at: MSA.nowIso() }).eq('id', <%= schedule.id %>);
+        if (r.error) throw r.error;
+        <% if (schedule.completed_study_id) { %>
+        r = await MSA.db.from(MSA.T.studies).update({ schedule_id: null, is_from_schedule: false }).eq('id', <%= schedule.completed_study_id %>);
+        if (r.error) throw r.error;
+        <% } %>
+        location.reload();
+      } catch (e) { alert('❌ Kaldırılamadı: ' + e.message); }
+    }
+
     async function linkExistingStudy() {
       const id = parseInt(document.getElementById('linkStudySel').value, 10);
       if (!id) { alert('Önce listeden bir çalışma seç.'); return; }
       if (!confirm('#' + id + ' numaralı çalışma bu plana bağlansın mı?')) return;
       try {
-        let r = await MSA.db.from(MSA.T.schedule).update({ completed_study_id: id, updated_at: MSA.nowIso() }).eq('id', <%= schedule.id %>);
+        <% if (schedule.completed_study_id) { %>
+        let r0 = await MSA.db.from(MSA.T.studies).update({ schedule_id: null, is_from_schedule: false }).eq('id', <%= schedule.completed_study_id %>);
+        if (r0.error) throw r0.error;
+        <% } %>
+        const { data: yeni } = await MSA.db.from(MSA.T.studies).select('status').eq('id', id).maybeSingle();
+        const tamam = yeni && yeni.status === 'calculated';
+        let r = await MSA.db.from(MSA.T.schedule).update(Object.assign({ completed_study_id: id, updated_at: MSA.nowIso() },
+          tamam ? { status: 'completed', completed_at: MSA.nowIso() } : {})).eq('id', <%= schedule.id %>);
         if (r.error) throw r.error;
         r = await MSA.db.from(MSA.T.studies).update({ schedule_id: <%= schedule.id %>, is_from_schedule: true }).eq('id', id);
         if (r.error) throw r.error;

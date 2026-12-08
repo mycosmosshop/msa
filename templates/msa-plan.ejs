@@ -541,6 +541,7 @@
         return dateA - dateB;
       });
 
+      window._planListe = filtered;
       tbody.innerHTML = filtered.map(plan => {
         const statusMeta = getStatusMeta(plan);
         const typeKey = (plan.study_type || '').toLowerCase();
@@ -565,6 +566,9 @@
                 <button class="btn btn-sm btn-warning" onclick="createStudyFromSchedule(${plan.id}, ${JSON.stringify(plan.study_type || 'type2')}, ${plan.completed_study_id || 'null'}, ${plan.study && plan.study.status === 'calculated'})" title="Çalışmayı Başlat">
                   <i class="bi bi-play-circle"></i>
                 </button>
+                <a href="schedule-edit.html?id=${plan.id}" class="btn btn-sm btn-secondary" title="Düzenle">
+                  <i class="bi bi-pencil-square"></i>
+                </a>
                 <a href="schedule-detail.html?id=${plan.id}" class="btn btn-sm btn-info" title="Detay">
                   <i class="bi bi-eye"></i>
                 </a>
@@ -623,8 +627,33 @@
       window.location.href = `new-study.html?schedule_id=${scheduleId}`;
     }
 
-    function exportToExcel() {
-      alert('Excel export özelliği yakında eklenecek!');
+    // Ekrandaki (filtrelenmiş) plan listesini Excel'e aktarır
+    async function exportToExcel() {
+      try {
+        if (!window.XLSX) await new Promise((ok, hata) => { const sc = document.createElement('script');
+          sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload = ok; sc.onerror = () => hata(new Error('Excel kütüphanesi yüklenemedi')); document.head.appendChild(sc); });
+        const liste = window._planListe || [];
+        if (!liste.length) { alert('Aktarılacak plan yok.'); return; }
+        const KARAR = { acceptable: 'Kabul', marginal: 'Şartlı kabul', unacceptable: 'Kabul edilemez' };
+        const tarih = v => v ? new Date(v).toLocaleDateString('tr-TR') : '';
+        const sat = liste.map(p => { const st = p.study || {}; const attr = (st.type || p.study_type) === 'attribute';
+          return {
+            'Plan no': p.id, 'Lokasyon': p.location || '', 'Cihaz / yöntem': p.equipmentName, 'Cihaz no': p.gauge_number || '',
+            'MSA tipi': TYPE_LABELS[(p.study_type || '').toLowerCase()] || 'Type 2 - Gage R&R Studies',
+            'Parça': p.part_name || '', 'Karakteristik': p.characteristic || '', 'Tolerans': p.tolerance || '',
+            'Plan tarihi': tarih(p.plannedDate), 'Durum': getStatusMeta(p).label, 'Tamamlanma': tarih(p.completed_at),
+            'Yapan': st.by || p.responsible || '', 'Çalışma no': st.id || '',
+            '%GRR': (!attr && st.grr != null) ? Number(st.grr.toFixed(2)) : '', '%Tolerans': (!attr && st.tol != null) ? Number(st.tol.toFixed(2)) : '',
+            'ndc': (!attr && st.ndc != null) ? st.ndc : '', 'Kappa': (attr && st.kappa != null) ? Number(st.kappa.toFixed(3)) : '',
+            'Sonuç': st.status === 'calculated' ? (KARAR[st.ok] || '') : (st.id ? 'Veri bekleniyor' : '')
+          }; });
+        const ws = XLSX.utils.json_to_sheet(sat);
+        ws['!cols'] = Object.keys(sat[0]).map(k => ({ wch: Math.min(45, Math.max(k.length, ...sat.map(r => String(r[k]).length)) + 2) }));
+        ws['!autofilter'] = { ref: ws['!ref'] };
+        const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'MSA Planı');
+        const y = document.getElementById('filterYear').value;
+        XLSX.writeFile(wb, `PL128 MSA Planı ${y === 'all' ? 'tüm yıllar' : y} (${new Date().toLocaleDateString('tr-TR')}).xlsx`);
+      } catch (e) { alert('❌ Excel oluşturulamadı: ' + e.message); }
     }
 
     document.addEventListener('DOMContentLoaded', renderPlans);
