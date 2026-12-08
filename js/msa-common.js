@@ -646,6 +646,7 @@
       is_acceptable: acceptabilityValue
     }).eq('id', studyId);
     throwIf(upd.error, 'results save');
+    await planiTamamla(study);
 
     const capa = await createAutoCapaIfNeeded(studyId, results, user.email);
 
@@ -713,6 +714,44 @@
     };
   }
 
+  // ---------------------------------------------------------------- PLAN ↔ ÇALIŞMA
+  // Hesaplanan çalışma planını tamamlar (plan: durum, tamamlanma tarihi, bağlı çalışma).
+  async function planiTamamla(study) {
+    if (!study || !study.schedule_id) return;
+    try {
+      const { data: s } = await db.from(T.schedule).select('id, status, completed_at').eq('id', study.schedule_id).maybeSingle();
+      if (!s || s.status === 'cancelled') return;
+      await db.from(T.schedule).update({ status: 'completed', completed_at: s.completed_at || nowIso(),
+        completed_study_id: study.id, updated_at: nowIso() }).eq('id', s.id);
+    } catch (e) { console.warn('plan tamamlanamadı:', e); }
+  }
+  // Plandaki cihaz/parça/karakteristik/tolerans/lokasyon değişikliğini bağlı çalışmaya yansıtır.
+  async function planiCalismayaYansit(scheduleId) {
+    try {
+      const { data: s } = await db.from(T.schedule).select('*').eq('id', scheduleId).maybeSingle();
+      if (!s || !s.completed_study_id) return;
+      const r = await db.from(T.studies).update({ gauge_name: s.gauge_name, gauge_number: s.gauge_number, part_name: s.part_name,
+        characteristic: s.characteristic, tolerance_spec: s.tolerance, location: s.location }).eq('id', s.completed_study_id);
+      throwIf(r.error, 'linked study update');
+    } catch (e) { console.warn('çalışmaya yansıtılamadı:', e); }
+  }
+  // Plan listesi/detayı için bağlı çalışma özetleri: { [studyId]: {...} }
+  async function calismaOzetleri(ids) {
+    ids = (ids || []).filter(Boolean); if (!ids.length) return {};
+    const { data, error } = await db.from(T.studies)
+      .select('id, study_name, study_type, status, is_acceptable, performed_by, gauge_evaluation, study_date, created_at, updated_at').in('id', ids);
+    throwIf(error, 'linked studies select');
+    const out = {};
+    (data || []).forEach(st => {
+      const g = st.gauge_evaluation || {}; const t = g.totalGaugeRR || {}; const pp = g.partToPart || {};
+      out[st.id] = { id: st.id, name: st.study_name, type: st.study_type, status: st.status, ok: st.is_acceptable, by: st.performed_by,
+        date: st.study_date || st.created_at, at: st.updated_at, grr: t.pctStudyVar, tol: t.pctTolerance,
+        ndc: (t.stdDev > 0 && pp.stdDev != null) ? Math.floor(1.41 * pp.stdDev / t.stdDev) : null,
+        kappa: g.decisiveKappa, between: g.between };
+    });
+    return out;
+  }
+
   // ---------------------------------------------------------------- EXPORT
   window.MSA = {
     db, erp, T,
@@ -727,6 +766,7 @@
     equipmentScheduleOrFilter,
     generateCapaNumber, createAutoCapaIfNeeded,
     getMeasurementsWithNames, saveMeasurement, saveMeasurements, updateDraftSettings,
-    calculateStudy
+    calculateStudy,
+    planiTamamla, planiCalismayaYansit, calismaOzetleri
   };
 })();

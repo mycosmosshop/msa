@@ -60,6 +60,7 @@
 
           const r = await MSA.db.from(MSA.T.schedule).update(updateData).eq('id', schedId);
           MSA.throwIf(r.error, 'schedule update');
+          await MSA.planiCalismayaYansit(schedId);   // plan değişikliği bağlı çalışmaya geçer
 
           return { success: true, message: 'Planlama güncellendi' };
         } catch (error) {

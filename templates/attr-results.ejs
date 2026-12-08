@@ -160,7 +160,8 @@
       <div class="genis"><small>Ürün</small><span><%= study.part_name || '-' %></span></div>
       <div><small>Kontrol yöntemi</small><span><%= study.gauge_name || '-' %></span></div>
       <div><small>Kabul / ret ölçütü</small><span><%= study.tolerance_spec || '-' %></span></div>
-      <div class="genis" style="grid-column:span 4"><small>Karakteristik</small><span><%= study.characteristic || '-' %></span></div>
+      <div class="genis" style="grid-column:span <%= study.schedule_id ? 3 : 4 %>"><small>Karakteristik</small><span><%= study.characteristic || '-' %></span></div>
+      <% if (study.schedule_id) { %><div><small>MSA planı</small><span>Plan #<%= study.schedule_id %> (PL128)</span></div><% } %>
     </div>
 
     <div class="card">

@@ -126,8 +126,12 @@
     // sorumlu e-postası doğrudan gösterilir) — boş geçilir.
     const users = [];
 
+    let linked = null;
+    try { linked = (await MSA.calismaOzetleri([schedule.completed_study_id]))[schedule.completed_study_id] || null; } catch (e) { console.warn(e); }
+
     await MSA.renderPage('schedule-detail.ejs', {
       user,
+      linked,
       branding: MSA.BRANDING,
       schedule,
       users

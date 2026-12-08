@@ -1197,6 +1197,12 @@
           <div class="print-info-value"><%= study.tolerance_spec %></div>
         </div>
         <% } %>
+        <% if (study.schedule_id) { %>
+        <div class="print-info-item">
+          <div class="print-info-label">MSA planı</div>
+          <div class="print-info-value">Plan #<%= study.schedule_id %> (PL128)</div>
+        </div>
+        <% } %>
         
         
         <% if (study.description) { %>

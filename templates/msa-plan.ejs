@@ -562,7 +562,7 @@
             <td>${sonucHucre(plan)}</td>
             <td class="islem">
               <div class="action-buttons">
-                <button class="btn btn-sm btn-warning" onclick="createStudyFromSchedule(${plan.id}, ${JSON.stringify(plan.study_type || 'type2')}, ${plan.completed_study_id || 'null'})" title="Çalışmayı Başlat">
+                <button class="btn btn-sm btn-warning" onclick="createStudyFromSchedule(${plan.id}, ${JSON.stringify(plan.study_type || 'type2')}, ${plan.completed_study_id || 'null'}, ${plan.study && plan.study.status === 'calculated'})" title="Çalışmayı Başlat">
                   <i class="bi bi-play-circle"></i>
                 </button>
                 <a href="schedule-detail.html?id=${plan.id}" class="btn btn-sm btn-info" title="Detay">
@@ -601,9 +601,9 @@
       }
     }
 
-    function createStudyFromSchedule(scheduleId, studyType, linkedStudyId) {
+    function createStudyFromSchedule(scheduleId, studyType, linkedStudyId, hesapli) {
       // Planla birlikte açılan bağlı çalışma varsa onu aç (yeni, plana bağsız çalışma açma)
-      if (linkedStudyId) { window.location.href = `${(studyType||'').toLowerCase()==='attribute' ? 'attr-data-entry' : 'data-entry'}.html?id=${linkedStudyId}`; return; }
+      if (linkedStudyId) { const ap = (studyType||'').toLowerCase()==='attribute' ? 'attr-' : ''; window.location.href = `${ap}${hesapli ? 'results' : 'data-entry'}.html?id=${linkedStudyId}`; return; }
       if (!confirm('Bu plandan yeni bir MSA çalışması başlatmak istiyor musunuz?')) {
         return;
       }

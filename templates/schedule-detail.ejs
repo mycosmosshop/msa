@@ -115,16 +115,18 @@
               }
             %>
             <span class="status-badge <%= statusClass %>"><%= statusText %></span>
+            <% if (schedule.completed_at) { %><small class="text-muted ms-2">Tamamlanma: <%= new Date(schedule.completed_at).toLocaleDateString('tr-TR') %></small><% } %>
           </div>
         </div>
 
         <!-- Study Info -->
         <div class="info-row">
           <div class="info-label">
-            <i class="bi bi-clipboard-data"></i> MSA Çalışması
+            <i class="bi bi-clipboard-data"></i> Plan
           </div>
           <div class="info-value">
-            <%= schedule.study_name || 'N/A' %>
+            #<%= schedule.id %> — <%= schedule.title || '-' %>
+            <div class="small text-muted"><%= ({ type1: 'Type 1 - Cihaz yeterliliği', type2: 'Type 2 - Gage R&R', type3: 'Type 3 - Gage R&R (otomatik)', attribute: 'Görsel MSA - Öznitelik uyum analizi' })[schedule.study_type] || schedule.study_type || '' %><%= schedule.location ? ' · ' + schedule.location : '' %></div>
           </div>
         </div>
 
@@ -193,6 +195,12 @@
           </div>
         </div>
 
+        <!-- Parça / karakteristik / tolerans -->
+        <div class="row">
+          <div class="col-md-6"><div class="info-row"><div class="info-label"><i class="bi bi-box"></i> Parça</div><div class="info-value"><%= schedule.part_name || 'Belirtilmemiş' %></div></div></div>
+          <div class="col-md-6"><div class="info-row"><div class="info-label"><i class="bi bi-rulers"></i> Karakteristik · tolerans</div><div class="info-value"><%= schedule.characteristic || '-' %><%= schedule.tolerance ? ' · ' + schedule.tolerance : '' %></div></div></div>
+        </div>
+
         <!-- Responsible User -->
         <div class="info-row">
           <div class="info-label">
@@ -210,19 +218,41 @@
         <!-- Linked MSA study -->
         <div class="info-row">
           <div class="info-label">
-            <i class="bi bi-link-45deg"></i> Bağlı MSA Çalışması
+            <i class="bi bi-link-45deg"></i> Bu planın çalışması ve sonucu
           </div>
           <div class="info-value">
-            <% if (schedule.completed_study_id) { %>
-              <% var _ap = (schedule.study_type === 'attribute') ? 'attr-' : ''; %><a href="<%= _ap %>data-entry.html?id=<%= schedule.completed_study_id %>">#<%= schedule.completed_study_id %> — <%= schedule.completed_study_name || 'Çalışma' %></a>
-              <a href="<%= _ap %>results.html?id=<%= schedule.completed_study_id %>" class="ms-2 small">(sonuçlar)</a>
+            <% if (schedule.completed_study_id) {
+                 var _ap = (schedule.study_type === 'attribute') ? 'attr-' : '';
+                 var L = linked || {}; var hesapli = L.status === 'calculated';
+                 var KARAR = { acceptable: ['Kabul', '#1e7e4a', '#e6f4ea'], marginal: ['Şartlı kabul', '#b7791f', '#fdf6e6'], unacceptable: ['Kabul edilemez', '#c0392b', '#fdecea'] }[L.ok];
+                 function _n(v, h) { return (v == null || isNaN(v)) ? '-' : Number(v).toFixed(h).replace('.', ','); } %>
+              <div style="border:1px solid #dee2e6;border-radius:10px;padding:12px 14px;max-width:640px">
+                <div><b>Çalışma #<%= schedule.completed_study_id %></b> — <%= L.name || schedule.completed_study_name || 'Çalışma' %></div>
+                <div class="small text-muted mt-1">
+                  <%= hesapli ? 'Hesaplandı' : 'Veri bekleniyor' %><%= L.by ? ' · Yapan: ' + L.by : '' %><%= L.date ? ' · ' + new Date(L.date).toLocaleDateString('tr-TR') : '' %>
+                </div>
+                <% if (hesapli) { %>
+                <div class="mt-2" style="font-size:15px">
+                  <% if (schedule.study_type === 'attribute') { %>Kappa <b><%= _n(L.kappa, 3) %></b><% } else { %>%GRR <b><%= _n(L.grr, 1) %></b> · toleransa göre %<b><%= _n(L.tol, 1) %></b> · ndc <b><%= L.ndc == null ? '-' : L.ndc %></b><% } %>
+                  <% if (KARAR) { %><span style="margin-left:8px;padding:2px 10px;border-radius:10px;font-weight:700;font-size:12.5px;color:<%= KARAR[1] %>;background:<%= KARAR[2] %>"><%= KARAR[0] %></span><% } %>
+                </div>
+                <% } %>
+                <div class="d-flex gap-2 mt-2">
+                  <% if (hesapli) { %><a class="btn btn-sm btn-primary" href="<%= _ap %>results.html?id=<%= schedule.completed_study_id %>"><i class="bi bi-file-earmark-text"></i> Sonuç raporu</a><% } %>
+                  <a class="btn btn-sm btn-outline-secondary" href="<%= _ap %>data-entry.html?id=<%= schedule.completed_study_id %>"><i class="bi bi-pencil"></i> Veri girişi</a>
+                </div>
+                <div class="small text-muted mt-2">Çalışma hesaplanınca plan otomatik "Tamamlandı" olur. Planda cihaz, parça, karakteristik, tolerans veya lokasyon değişirse çalışmaya da yansır.</div>
+              </div>
             <% } else { %>
               <span class="text-muted">Bağlı çalışma yok</span>
             <% } %>
-            <div class="d-flex gap-2 mt-2" style="max-width:640px">
-              <select id="linkStudySel" class="form-select form-select-sm"><option value="">Mevcut çalışmalar yükleniyor…</option></select>
-              <button class="btn btn-sm btn-primary text-nowrap" onclick="linkExistingStudy()"><i class="bi bi-link"></i> Bağla</button>
-            </div>
+            <details class="mt-2" <%= schedule.completed_study_id ? '' : 'open' %>>
+              <summary class="small text-muted" style="cursor:pointer"><%= schedule.completed_study_id ? 'Başka bir çalışmayı bu plana bağla' : 'Mevcut bir çalışmayı bu plana bağla' %></summary>
+              <div class="d-flex gap-2 mt-2" style="max-width:640px">
+                <select id="linkStudySel" class="form-select form-select-sm"><option value="">Mevcut çalışmalar yükleniyor…</option></select>
+                <button class="btn btn-sm btn-primary text-nowrap" onclick="linkExistingStudy()"><i class="bi bi-link"></i> Bağla</button>
+              </div>
+            </details>
           </div>
         </div>
 

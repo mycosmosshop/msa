@@ -98,19 +98,8 @@
 
     // Plana bağlı çalışmaların özeti (sonuç sütunu için)
     try {
-      const ids = schedules.map(s => s.completed_study_id).filter(Boolean);
-      if (ids.length) {
-        const { data, error } = await MSA.db.from(MSA.T.studies)
-          .select('id, study_type, status, is_acceptable, performed_by, gauge_evaluation, updated_at').in('id', ids);
-        MSA.throwIf(error, 'linked studies select');
-        const byId = {}; (data || []).forEach(st => {
-          const g = st.gauge_evaluation || {}; const t = g.totalGaugeRR || {}; const pp = g.partToPart || {};
-          byId[st.id] = { id: st.id, type: st.study_type, status: st.status, ok: st.is_acceptable, by: st.performed_by, at: st.updated_at,
-            grr: t.pctStudyVar, tol: t.pctTolerance, ndc: (t.stdDev > 0 && pp.stdDev != null) ? Math.floor(1.41 * pp.stdDev / t.stdDev) : null,
-            kappa: g.decisiveKappa, between: g.between };
-        });
-        schedules.forEach(s => { s.study = byId[s.completed_study_id] || null; });
-      }
+      const byId = await MSA.calismaOzetleri(schedules.map(s => s.completed_study_id));
+      schedules.forEach(s => { s.study = byId[s.completed_study_id] || null; });
     } catch (e) { console.error('Linked studies query error:', e); }
 
     const scheduleYears = Array.from(new Set(

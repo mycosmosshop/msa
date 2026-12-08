@@ -73,6 +73,7 @@
         status: 'calculated',
         is_acceptable: acceptabilityValue
       }).eq('id', studyId);
+      await MSA.planiTamamla(study);
     } catch (e) { console.warn('özet kaydedilemedi:', e); }
 
     await MSA.renderPage('attr-results.ejs', { user, study, results, parts, veri: data, branding: MSA.BRANDING });
