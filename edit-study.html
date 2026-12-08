@@ -17,9 +17,9 @@
 // Şablondaki form onsubmit bu fonksiyonu çağırır.
 // Farklar: checkStudyAccess düştü (herkes düzenleyebilir); analysis_options json
 // kolonuna OBJE yazılır (JSON.stringify yok); redirect → location.href.
-// Önceden hesaplanmışsa (status='calculated') durum 'draft'a döner ve kayıtlı
-// sonuçlar (anova_results, variance_components, gauge_evaluation, is_acceptable)
-// temizlenir — yeniden hesaplama zorunlu olur.
+// Önceden hesaplanmışsa (status='calculated') çalışma taslağa DÜŞMEZ: sonuçlar
+// korunur, kayıttan sonra calculate.html yeni ayarlarla yeniden hesaplar ve kaydeder
+// (kullanıcı 08.12.2026: tarih / ad düzeltmek için açınca taslak olmasın).
 // ============================================================================
 window.msaSubmitEditStudy = async function (form) {
   try {
@@ -108,12 +108,6 @@ window.msaSubmitEditStudy = async function (form) {
       description: description || null,
       // json kolonuna OBJE yazılır (rehber kuralı — JSON.stringify edilmez)
       analysis_options: analysisOptions,
-      // Clear previous results if settings changed (force recalculation)
-      status: wasCalculated ? 'draft' : study.status,
-      anova_results: wasCalculated ? null : study.anova_results,
-      variance_components: wasCalculated ? null : study.variance_components,
-      gauge_evaluation: wasCalculated ? null : study.gauge_evaluation,
-      is_acceptable: wasCalculated ? null : study.is_acceptable,
       // Yeni metadata alanları
       gauge_name: body.gauge_name || null,
       gauge_number: body.gauge_number || null,
@@ -155,14 +149,12 @@ window.msaSubmitEditStudy = async function (form) {
       console.log('✅ Operatör isimleri güncellendi');
     }
 
-    if (wasCalculated) {
-      console.log('⚠️ Ayarlar değiştirildi - eski sonuçlar temizlendi, yeniden hesaplama gerekli');
-    }
 
     console.log('✅ Çalışma güncellendi');
     // res.redirect(`/msa/${studyId}/data-entry?message=...`) karşılığı
-    location.href = 'data-entry.html?id=' + studyId + '&message=' +
-      encodeURIComponent(wasCalculated ? '⚠️ Ayarlar değiştirildi! Lütfen "Hesapla ve Sonuçları Gör" butonuna basın.' : 'Çalışma başarıyla güncellendi');
+    // Hesaplanmış çalışma: yeni ayarlarla hemen yeniden hesapla (durum 'calculated' kalır)
+    location.href = wasCalculated ? 'calculate.html?id=' + studyId
+      : 'data-entry.html?id=' + studyId + '&message=' + encodeURIComponent('Çalışma başarıyla güncellendi');
   } catch (error) {
     console.error('Update study error:', error);
     alert('Bir hata oluştu');
