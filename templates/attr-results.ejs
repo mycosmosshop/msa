@@ -43,11 +43,155 @@
   .info .kv span{font-size:15px;font-weight:700}
   .foot{color:var(--muted);font-size:11.5px;text-align:center;margin:18px 0 8px}
   @media print{.acts{display:none}body{background:#fff}.card{box-shadow:none;border:1px solid var(--line)}}
+  .yazdir,.veri-kart{display:none}
+  /* Resmi rapor çıktısı (yalnız yazdırma) — FR253 */
+  @page{ size:A4; margin:13mm 10mm 13mm;
+    @top-left{ content:"SANİFOAM · Görsel MSA — Öznitelik Uyum Analizi Raporu"; font:7.5pt "Segoe UI",Arial,sans-serif; color:#5b6773; vertical-align:bottom; padding-bottom:2mm; }
+    @top-right{ content:"Çalışma No <%= study.id %>"; font:7.5pt "Segoe UI",Arial,sans-serif; color:#5b6773; vertical-align:bottom; padding-bottom:2mm; }
+    @bottom-left{ content:"FR253 Görsel MSA (Öznitelik Uyum Analizi) Raporu · Rev. 00"; font:7pt "Segoe UI",Arial,sans-serif; color:#5b6773; }
+    @bottom-right{ content:"Sayfa " counter(page) " / " counter(pages); font:7.5pt "Segoe UI",Arial,sans-serif; color:#1b1f24; } }
+  @page :first{ @top-left{content:none} @top-right{content:none} }
+  @media print{
+    body{font-size:9pt;color:#1b1f24;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .wrap{max-width:none;padding:0}
+    .hdr,.acts,.exp,.foot,.ekran-bilgi,.bi{display:none!important}
+    .yazdir{display:block}
+    table.antet{width:100%;border-collapse:collapse;margin:0 0 6px;font-size:8pt}
+    table.antet td{border:1px solid #000;padding:2px 6px;color:#000;vertical-align:middle;text-align:left;background:#fff}
+    .antet-logo{width:46mm;text-align:center!important} .antet-logo img{height:15mm;width:auto}
+    .antet-baslik{text-align:center!important;font-size:12.5pt;font-weight:700;line-height:1.25;letter-spacing:.3px}
+    .antet-baslik span{display:block;font-size:7.5pt;font-weight:400;color:#444;letter-spacing:0;margin-top:2px}
+    .antet-k{width:25mm;font-weight:700;font-size:7.5pt} .antet-v{width:27mm}
+    .karar{display:flex;align-items:center;gap:8px;font-size:10pt;margin:6px 0}
+    .karar b{font-weight:600} .karar .pill{border-radius:2px;font-size:9.5pt;padding:1px 8px;border:1px solid currentColor}
+    .bilgi{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid #9aa5b1}
+    .bilgi div{border-right:1px solid #d5dbe1;border-bottom:1px solid #d5dbe1;padding:3px 6px}
+    .bilgi small{display:block;font-size:6.8pt;color:#5b6773;letter-spacing:.3px;text-transform:none}
+    .bilgi span{font-size:8.6pt;font-weight:600}
+    .bilgi .genis{grid-column:span 2}
+    .card{border:none!important;border-radius:0;padding:0;margin:0 0 7px;break-inside:auto}
+    .card h2{font-size:9.5pt;color:#1f3a5f;border-bottom:1.5px solid #1f3a5f;padding:0 0 2px;margin:8px 0 4px;break-after:avoid}
+    table{font-size:7.8pt;margin:0 0 4px}
+    th{background:#1f3a5f!important;color:#fff;padding:3px 6px;border:none;font-size:7.8pt}
+    td{padding:2px 6px;border-bottom:1px solid #e1e5ea}
+    tbody tr:nth-child(even) td{background:#f4f6f8}
+    .pill{padding:0 6px;font-size:7.6pt}
+    .kapsam td{border:1px solid #c9d0d7;text-align:left;font-size:8.4pt;padding:3px 6px;background:#fff!important}
+    .kapsam td:first-child{width:34mm;font-weight:600;background:#f4f6f8!important}
+    table.imza{margin-top:6mm;table-layout:fixed}
+    table.imza th{background:#fff!important;color:#000;border:1px solid #000;font-size:8.5pt;text-align:center}
+    table.imza td{border:1px solid #000;height:7mm;vertical-align:top;text-align:left;background:#fff!important}
+    table.imza tr.imza-satir td{height:16mm}
+    table.imza td span{font-size:6.8pt;color:#5b6773}
+    .ozet-tl td:first-child{width:62mm}
+    .sayfa-sonu{break-after:page}
+    .grafik-kart{break-before:page}
+    .grafik-kart .grid2{grid-template-columns:1fr 1fr;gap:4mm}
+    .grafik-kart .grid2 > div{border:1px solid #c9d0d7;padding:3mm}
+    .grafik-kart .grid2 > div.tam{grid-column:1 / -1}
+    .grafik-kart .chartbox{height:46mm}
+    .grafik-kart .grid2 > div.tam .chartbox{height:50mm}
+    .grafik-kart .grid2 > div > div:first-child{font-size:8.6pt!important;color:#1f3a5f;text-align:left!important;margin:0 0 1mm!important}
+    .veri-kart{display:block!important}
+    .veri td,.veri th{padding:1px 4px;font-size:7.4pt;text-align:center}
+    .veri td.ad{text-align:left;white-space:nowrap}
+    .veri td.fark{color:#c0392b;font-weight:700}
+    .grafik-kart canvas{width:100%!important;height:100%!important}
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
   <% var it = results.interpretation; var si = results.studyInfo; %>
+  <%
+    // TL324 kabul kriterleri (Görsel MSA talimatı) — yazdırma özeti
+    function tlYuzde(p){ return p==null?'neutral':(p>=90?'good':(p>=70?'marginal':'bad')); }
+    var TLAD = { good:'Kabul edilir', marginal:'Geliştirme gerekli', bad:'Kabul edilemez', neutral:'—' };
+    function enKucuk(a){ a=a.filter(function(x){return x!=null;}); return a.length?Math.min.apply(null,a):null; }
+    function enBuyuk(a){ a=a.filter(function(x){return x!=null;}); return a.length?Math.max.apply(null,a):null; }
+    var tlSatir = [];
+    tlSatir.push(['Değerlendirici içi tutarlılık (en düşük)', enKucuk(results.withinAppraisers.map(function(w){return w.percent;})), '%', '≥ %90 · %70–89 · < %70', tlYuzde]);
+    tlSatir.push(['Değerlendiriciler arası tutarlılık', results.betweenAppraisers.percent, '%', '≥ %90 · %70–89 · < %70', tlYuzde]);
+    if (si.hasStandard) {
+      tlSatir.push(['Değerlendirici – standart uyumu (en düşük)', enKucuk(results.eachVsStandard.map(function(w){return w.percent;})), '%', '≥ %90 · %70–89 · < %70', tlYuzde]);
+      tlSatir.push(['Tüm değerlendiriciler – standart uyumu', results.allVsStandard.percent, '%', '≥ %90 · %70–89 · < %70', tlYuzde]);
+      if (results.effectiveness) {
+        tlSatir.push(['Etkinlik (en düşük)', enKucuk(results.effectiveness.map(function(e){return e.effectiveness;})), '%', '≥ %90 · %70–89 · < %70', tlYuzde]);
+        tlSatir.push(['Kaçırma oranı (en yüksek)', enBuyuk(results.effectiveness.map(function(e){return e.missRate;})), '%', '≤ %2 · ≤ %5 · > %5', function(x){ return x==null?'neutral':(x<=2?'good':(x<=5?'marginal':'bad')); }]);
+        tlSatir.push(['Yanlış alarm oranı (en yüksek)', enBuyuk(results.effectiveness.map(function(e){return e.falseAlarm;})), '%', '≤ %5 · ≤ %10 · > %10', function(x){ return x==null?'neutral':(x<=5?'good':(x<=10?'marginal':'bad')); }]);
+      }
+      if (results.cohenVsStandard) {
+        var ct = results.cohenVsStandard.find(function(c){return c.appraiser==='Tümü';});
+        tlSatir.push(["Cohen's kappa – standart (tümü)", ct?ct.kappa:null, 'k', '≥ 0,75 · 0,40–0,75 · < 0,40', function(x){ return x==null?'neutral':(x>=0.75?'good':(x>=0.40?'marginal':'bad')); }]);
+      }
+    }
+    if (results.cohenPairwise) {
+      var ikili = []; si.appraisers.forEach(function(a){ si.appraisers.forEach(function(b){ if(a<b) ikili.push(results.cohenPairwise.matrix[a][b]); }); });
+      tlSatir.push(["Cohen's kappa – değerlendiriciler arası (en düşük)", enKucuk(ikili), 'k', '0,80–1,00 · 0,60–0,79 · < 0,60', function(x){ return x==null?'neutral':(x>=0.80?'good':(x>=0.60?'marginal':'bad')); }]);
+    }
+    var SIRA = { good:0, neutral:0, marginal:1, bad:2 };
+    var tlGenel = 'good'; tlSatir.forEach(function(r){ var c=r[4](r[1]); if (SIRA[c] > SIRA[tlGenel]) tlGenel = c; });
+    var GENEL_AD = { good:'Kabul edilebilir', marginal:'Geliştirme gerekli', bad:'Kabul edilemez' };
+    function tlDeger(v,t){ return v==null?'—':(t==='%'?'%'+v.toFixed(1).replace('.',','):v.toFixed(3).replace('.',',')); }
+    var nKabul = (typeof parts!=='undefined' && parts) ? parts.filter(function(p){return String(p.nominal_value)===String(si.positiveReference);}).length : null;
+    var nStd = (typeof parts!=='undefined' && parts) ? parts.filter(function(p){return p.nominal_value!=null;}).length : null;
+    function trTarih(d){ return d ? new Date(d).toLocaleDateString('tr-TR') : '-'; }
+  %>
+  <div class="yazdir">
+    <table class="antet">
+      <tr>
+        <td class="antet-logo" rowspan="4"><img src="images/<%= (branding && branding.logo_filename) || 'gageai-logo.png' %>" alt="Sanifoam"></td>
+        <td class="antet-baslik" rowspan="4">GÖRSEL MSA RAPORU<br>ÖZNİTELİK UYUM ANALİZİ<span>Attribute Agreement Analysis · AIAG MSA 4. baskı</span></td>
+        <td class="antet-k">DOK. NO</td><td class="antet-v">FR253</td>
+      </tr>
+      <tr><td class="antet-k">YAYIN TRH.</td><td class="antet-v">08.12.2026</td></tr>
+      <tr><td class="antet-k">REV. NO / TRH.</td><td class="antet-v">00 / 08.12.2026</td></tr>
+      <tr><td class="antet-k">İLGİLİ DOK.</td><td class="antet-v">PL128 / TL324</td></tr>
+    </table>
+    <div class="karar"><b>Değerlendirme sonucu:</b><span class="pill <%= tlGenel %>"><%= GENEL_AD[tlGenel] %></span></div>
+    <div class="bilgi">
+      <div><small>Çalışma no</small><span><%= study.id %></span></div>
+      <div><small>Çalışma tarihi</small><span><%= trTarih(study.study_date || study.created_at) %></span></div>
+      <div><small>Çalışmayı yapan</small><span><%= study.performed_by || '-' %></span></div>
+      <div><small>Rapor tarihi</small><span><%= trTarih(new Date()) %></span></div>
+      <div class="genis"><small>Çalışma</small><span><%= study.study_name %></span></div>
+      <div><small>Lokasyon</small><span><%= study.location || '-' %></span></div>
+      <div><small>Referans doküman</small><span><%= study.gauge_number || '-' %></span></div>
+      <div class="genis"><small>Ürün</small><span><%= study.part_name || '-' %></span></div>
+      <div><small>Kontrol yöntemi</small><span><%= study.gauge_name || '-' %></span></div>
+      <div><small>Kabul / ret ölçütü</small><span><%= study.tolerance_spec || '-' %></span></div>
+      <div class="genis" style="grid-column:span 4"><small>Karakteristik</small><span><%= study.characteristic || '-' %></span></div>
+    </div>
+
+    <div class="card">
+      <h2>TL324 kriterlerine göre değerlendirme</h2>
+      <table class="ozet-tl">
+        <thead><tr><th>Kategori</th><th>Sonuç</th><th>Kriter (kabul · geliştirme · ret)</th><th>Değerlendirme</th></tr></thead>
+        <tbody>
+          <% tlSatir.forEach(function(r){ var c=r[4](r[1]); %>
+            <tr><td><%= r[0] %></td><td class="num"><%= tlDeger(r[1], r[2]) %></td><td><%= r[3] %></td><td><span class="pill <%= c %>"><%= TLAD[c] %></span></td></tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card sayfa-sonu">
+      <h2>Çalışma kapsamı</h2>
+      <table class="kapsam">
+        <tr><td>Değerlendiriciler</td><td><%= si.appraisers.join(', ') %></td></tr>
+        <tr><td>Değerlendirme düzeni</td><td><%= si.numAppraisers %> değerlendirici × <%= si.numParts %> numune × <%= si.numTrials %> tekrar = <%= si.numAppraisers * si.numParts * si.numTrials %> değerlendirme · numuneler her tekrarda karışık sırayla, kör verilir</td></tr>
+        <tr><td>Referans (standart)</td><td><% if (nStd) { %><%= nKabul %> kabul · <%= nStd - nKabul %> ret numunesi; referans kararı kalite tarafından TAMU kartlarına göre verildi<% } else { %>Referans yok — yalnız tutarlılık değerlendirildi<% } %></td></tr>
+        <tr><td>Kategoriler</td><td><%= si.positiveReference %> = Kabul (T/A, pakete girer) · diğer = Ret (M/U, ayrılır)</td></tr>
+        <tr><td>Kabul kriteri</td><td>TL324 Görsel MSA Talimatı (yukarıdaki tablo)</td></tr>
+      </table>
+      <table class="imza">
+        <tr><th>Hazırlayan</th><th>Kontrol Eden</th><th>Onaylayan</th></tr>
+        <tr><td><span>Ad Soyad</span></td><td><span>Ad Soyad</span></td><td><span>Ad Soyad</span></td></tr>
+        <tr class="imza-satir"><td><span>İmza</span></td><td><span>İmza</span></td><td><span>İmza</span></td></tr>
+        <tr><td><span>Tarih</span></td><td><span>Tarih</span></td><td><span>Tarih</span></td></tr>
+      </table>
+    </div>
+  </div>
   <div class="hdr">
     <div>
       <h1><i class="bi bi-check2-square"></i> Öznitelik Uyum Analizi</h1>
@@ -65,7 +209,7 @@
     <a class="btn ghost" href="index.html"><i class="bi bi-arrow-left"></i> Panoya Dön</a>
   </div>
 
-  <div class="card">
+  <div class="card ekran-bilgi">
     <h2><i class="bi bi-info-circle i"></i> Çalışma Bilgileri</h2>
     <div class="info">
       <div class="kv"><b>Değerlendirici</b><span><%= si.numAppraisers %></span></div>
@@ -159,23 +303,6 @@
   </div>
 
   <div class="card">
-    <h2><i class="bi bi-graph-up i"></i> Değerlendirme Uyum Grafikleri</h2>
-    <div class="exp">Nokta = uyum yüzdesi, dikey çubuk = <b>%95 güven aralığı</b> (Clopper-Pearson). Çubuklar ne kadar kısa ve yüksekse o kadar iyi. Değerlendiricileri karşılaştırın; belirgin düşük olan operatörler ek eğitim gerektirir.</div>
-    <div class="grid2">
-      <div>
-        <div style="font-weight:600;font-size:13px;margin:4px 0 2px;text-align:center">Değerlendirici İçi (Within)</div>
-        <div class="chartbox"><canvas id="chartWithin"></canvas></div>
-      </div>
-      <% if(si.hasStandard){ %>
-      <div>
-        <div style="font-weight:600;font-size:13px;margin:4px 0 2px;text-align:center">Değerlendirici vs Standart</div>
-        <div class="chartbox"><canvas id="chartVsStd"></canvas></div>
-      </div>
-      <% } %>
-    </div>
-  </div>
-
-  <div class="card">
     <h2><i class="bi bi-diagram-3 i"></i> Kappa Katsayıları (Fleiss / Cohen)</h2>
     <div class="exp"><b>Fleiss' kappa</b> şansa göre düzeltilmiş uyumu ölçer (within & between); <b>Cohen's kappa</b> standartla uyumu ölçer. 1 = kusursuz, 0 = şans düzeyinde. Renk kodu AIAG eşiklerine göredir.</div>
     <table>
@@ -191,7 +318,6 @@
         <% }); %>
       </tbody>
     </table>
-    <div class="chartbox" style="height:250px;margin-top:12px"><canvas id="chartKappa"></canvas></div>
   </div>
 
   <% if(si.hasStandard && results.cohenVsStandard){ %>
@@ -228,6 +354,53 @@
   </div>
   <% } %>
 
+  <div class="card grafik-kart">
+    <h2><i class="bi bi-graph-up i"></i> Grafikler</h2>
+    <div class="exp">Nokta = uyum yüzdesi, dikey çubuk = <b>%95 güven aralığı</b> (Clopper-Pearson). Çubuklar ne kadar kısa ve yüksekse o kadar iyi. Değerlendiricileri karşılaştırın; belirgin düşük olan operatörler ek eğitim gerektirir.</div>
+    <div class="grid2">
+      <div>
+        <div style="font-weight:600;font-size:13px;margin:4px 0 2px;text-align:center">Değerlendirici İçi (Within)</div>
+        <div class="chartbox"><canvas id="chartWithin"></canvas></div>
+      </div>
+      <% if(si.hasStandard){ %>
+      <div>
+        <div style="font-weight:600;font-size:13px;margin:4px 0 2px;text-align:center">Değerlendirici vs Standart</div>
+        <div class="chartbox"><canvas id="chartVsStd"></canvas></div>
+      </div>
+      <% } %>
+      <div class="tam">
+        <div style="font-weight:600;font-size:13px;margin:4px 0 2px;text-align:center">Kappa katsayıları</div>
+        <div class="chartbox" style="height:250px"><canvas id="chartKappa"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <% if (typeof veri !== 'undefined' && veri && veri.length) {
+       var V = {}; veri.forEach(function(d){ V[d.part+'|'+d.appraiser+'|'+d.trial] = d.rating; });
+       var tekrar = []; for (var t=1; t<=si.numTrials; t++) tekrar.push(t);
+       var pz = (typeof parts!=='undefined' && parts ? parts.slice() : []).sort(function(a,b){ return a.part_number-b.part_number; });
+       function harf(x){ return x==null ? '' : (String(x)===String(si.positiveReference) ? 'K' : 'R'); } %>
+  <div class="card veri-kart">
+    <h2>Değerlendirme verisi</h2>
+    <table class="veri">
+      <thead>
+        <tr><th rowspan="2">No</th><th rowspan="2" style="text-align:left">Numune</th><th rowspan="2">Referans</th>
+          <% si.appraisers.forEach(function(a){ %><th colspan="<%= si.numTrials %>"><%= a %></th><% }); %><th rowspan="2">Uyum</th></tr>
+        <tr><% si.appraisers.forEach(function(){ tekrar.forEach(function(t){ %><th><%= t %></th><% }); }); %></tr>
+      </thead>
+      <tbody>
+        <% pz.forEach(function(p){ var std = p.nominal_value; var hepsi = true; %>
+          <tr><td><%= p.part_number %></td><td class="ad"><%= (p.part_name || '').replace(/^N\d+\s*—\s*/, '') %></td><td><b><%= harf(std) %></b></td>
+            <% si.appraisers.forEach(function(a){ tekrar.forEach(function(t){ var r = V[p.part_number+'|'+a+'|'+t];
+                 var fark = std!=null && r!=null && String(r)!==String(std); if (fark) hepsi = false; %>
+              <td class="<%= fark ? 'fark' : '' %>"><%= harf(r) %></td><% }); }); %>
+            <td><%= hepsi ? '✓' : '✗' %></td></tr>
+        <% }); %>
+      </tbody>
+    </table>
+    <div style="font-size:7pt;color:#5b6773;margin-top:1mm">K = Kabul (T/A), R = Ret (M/U). Kırmızı: referanstan farklı karar. Uyum ✓ = tüm değerlendiriciler tüm tekrarlarda referansla aynı.</div>
+  </div>
+  <% } %>
   <div class="foot">GageAI · Öznitelik Uyum Analizi — AIAG MSA 4. Baskı / JASP metodolojisi ile doğrulanmıştır.</div>
 </div>
 
@@ -295,6 +468,17 @@
       }
     });
   }
+})();
+</script>
+<script>
+// Yazdırma başında düzen hâlâ ekrandadır: grafikleri A4'teki boyutlarına (mm) ayarla; k kat büyük çizilir → yazılar orantılı küçülür
+(function(){
+  var MM = 96 / 25.4;
+  function boyutla(id, w, h, k){ var cv=document.getElementById(id); var c=cv && window.Chart && Chart.getChart(cv); if(!c) return;
+    c._eskiDpr=c.options.devicePixelRatio; c.options.devicePixelRatio=2; c.resize(Math.round(w*MM*k), Math.round(h*MM*k)); }
+  window.addEventListener('beforeprint', function(){ boyutla('chartWithin',88,44,1.6); boyutla('chartVsStd',88,44,1.6); boyutla('chartKappa',182,48,1.6); });
+  window.addEventListener('afterprint', function(){ if(!window.Chart) return; Object.values(Chart.instances).forEach(function(c){
+    if('_eskiDpr' in c){ c.options.devicePixelRatio=c._eskiDpr; delete c._eskiDpr; } c.resize(); }); });
 })();
 </script>
 </body>

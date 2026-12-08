@@ -344,7 +344,8 @@
     const TYPE_LABELS = {
       type1: 'Type 1 - Instrument Capability',
       type2: 'Type 2 - Gage R&R Studies',
-      type3: 'Type 3 - Gage R&R Studies (automatic equipment)'
+      type3: 'Type 3 - Gage R&R Studies (automatic equipment)',
+      attribute: 'Görsel MSA - Öznitelik Uyum Analizi'
     };
 
     const STATUS_LABELS = {
@@ -539,13 +540,17 @@
 
     function createStudyFromSchedule(scheduleId, studyType, linkedStudyId) {
       // Planla birlikte açılan bağlı çalışma varsa onu aç (yeni, plana bağsız çalışma açma)
-      if (linkedStudyId) { window.location.href = `data-entry.html?id=${linkedStudyId}`; return; }
+      if (linkedStudyId) { window.location.href = `${(studyType||'').toLowerCase()==='attribute' ? 'attr-data-entry' : 'data-entry'}.html?id=${linkedStudyId}`; return; }
       if (!confirm('Bu plandan yeni bir MSA çalışması başlatmak istiyor musunuz?')) {
         return;
       }
       const normalizedType = (studyType || 'type2').toLowerCase();
       if (normalizedType === 'type1') {
         window.location.href = `type1-new.html?schedule_id=${scheduleId}`;
+        return;
+      }
+      if (normalizedType === 'attribute') {
+        window.location.href = 'attr-new.html';
         return;
       }
       if (normalizedType === 'type2') {

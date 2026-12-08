@@ -75,7 +75,7 @@
       }).eq('id', studyId);
     } catch (e) { console.warn('özet kaydedilemedi:', e); }
 
-    await MSA.renderPage('attr-results.ejs', { user, study, results, branding: MSA.BRANDING });
+    await MSA.renderPage('attr-results.ejs', { user, study, results, parts, veri: data, branding: MSA.BRANDING });
   } catch (error) {
     console.error('Öznitelik sonuç hatası:', error);
     MSA.renderError('Sonuç Sayfası Hatası', 'Sayfa yüklenirken hata oluştu: ' + error.message);

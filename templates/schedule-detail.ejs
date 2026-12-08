@@ -214,8 +214,8 @@
           </div>
           <div class="info-value">
             <% if (schedule.completed_study_id) { %>
-              <a href="data-entry.html?id=<%= schedule.completed_study_id %>">#<%= schedule.completed_study_id %> — <%= schedule.completed_study_name || 'Çalışma' %></a>
-              <a href="results.html?id=<%= schedule.completed_study_id %>" class="ms-2 small">(sonuçlar)</a>
+              <% var _ap = (schedule.study_type === 'attribute') ? 'attr-' : ''; %><a href="<%= _ap %>data-entry.html?id=<%= schedule.completed_study_id %>">#<%= schedule.completed_study_id %> — <%= schedule.completed_study_name || 'Çalışma' %></a>
+              <a href="<%= _ap %>results.html?id=<%= schedule.completed_study_id %>" class="ms-2 small">(sonuçlar)</a>
             <% } else { %>
               <span class="text-muted">Bağlı çalışma yok</span>
             <% } %>
