@@ -1028,7 +1028,6 @@
           <i class="bi bi-sun-fill" id="theme-icon-light"></i>
           <i class="bi bi-moon-fill" id="theme-icon-dark" style="display:none;"></i>
         </button>
-        
         <button onclick="window.print()" class="btn btn-print">🖨️ PDF Olarak Yazdır</button>
         <a href="edit-study.html?id=<%= study.id %>" class="btn btn-secondary">⚙️ Ayarları Düzenle</a>
         <a href="data-entry.html?id=<%= study.id %>" class="btn btn-secondary">✏️ Veriyi Düzenle</a>
@@ -1646,12 +1645,6 @@
         <tr><td>Değerlendiriciler</td><td><%= imzaOps.map(o => o.operator_name).join(', ') || '-' %></td></tr>
         <tr><td>Ölçüm düzeni</td><td><%= study.num_operators %> değerlendirici × <%= study.num_parts %> parça × <%= study.num_trials %> tekrar = <%= study.num_operators * study.num_parts * study.num_trials %> ölçüm</td></tr>
         <tr><td>Kabul kriteri</td><td>%GRR ≤ %10 kabul · %10–30 şartlı kabul · > %30 kabul edilemez · ndc ≥ 5 (TL75)</td></tr>
-      </table>
-      <table class="imza">
-        <tr><th>Hazırlayan</th><th>Kontrol Eden</th><th>Onaylayan</th></tr>
-        <tr><td><span>Ad Soyad</span></td><td><span>Ad Soyad</span></td><td><span>Ad Soyad</span></td></tr>
-        <tr class="imza-satir"><td><span>İmza</span></td><td><span>İmza</span></td><td><span>İmza</span></td></tr>
-        <tr><td><span>Tarih</span></td><td><span>Tarih</span></td><td><span>Tarih</span></td></tr>
       </table>
     </div>
 
